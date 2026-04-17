@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Initial Fire Command Randomizer</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --card-bg: #2d2d2d;
+            --text-color: #e0e0e0;
+            --accent-color: #ffcc00;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            margin: 0;
+            -webkit-user-select: none;
+        }
+        h1 {
+            font-size: 1.1rem;
+            color: var(--accent-color);
+            text-align: center;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            box-sizing: border-box;
+        }
+        .line {
+            border-bottom: 1px solid #444;
+            padding: 10px 0;
+            display: flex;
+            flex-direction: column;
+        }
+        .line:last-child { border-bottom: none; }
+        .label {
+            font-size: 0.7rem;
+            font-weight: bold;
+            color: #888;
+            margin-bottom: 2px;
+            text-transform: uppercase;
+        }
+        .data {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            min-height: 1.4em;
+        }
+        button {
+            margin-top: 20px;
+            width: 100%;
+            max-width: 400px;
+            padding: 18px;
+            background-color: var(--accent-color);
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b38f00;
+        }
+        button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #b38f00;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>INITIAL FIRE COMMAND RANDOMIZER</h1>
+
+    <div class="container">
+        <div class="line"><div class="label">Mortar to Follow</div><div id="mtFollow" class="data">--</div></div>
+        <div class="line"><div class="label">Shell and Fuze</div><div id="shellFuze" class="data">--</div></div>
+        <div class="line"><div class="label">Mortar to Fire</div><div id="mtFire" class="data">--</div></div>
+        <div class="line"><div class="label">Method of Fire</div><div id="methodFire" class="data">--</div></div>
+        <div class="line"><div class="label">Deflection</div><div id="deflection" class="data">--</div></div>
+        <div class="line"><div class="label">Charge</div><div id="charge" class="data">--</div></div>
+        <div class="line"><div class="label">Elevation</div><div id="elevation" class="data">--</div></div>
+        <div class="line"><div class="label">Time Setting</div><div id="timeSetting" class="data">--</div></div>
+    </div>
+
+    <button onclick="generateCommand()">GENERATE</button>
+
+    <script>
+        const deflSequence = [2807, 2819, 2826, 2834, 2848, 2853, 2848, 2834, 2826, 2819];
+        const elevSequence = [1111, 1123, 1135, 1147, 1156, 1162, 1156, 1147, 1135, 1123];
+        
+        let deflIndex = 0;
+        let elevIndex = 0;
+
+        function generateCommand() {
+            // 1. Mortar to Follow (Weighted SEC)
+            const mtfWeightedPool = ["SEC", "SEC", "SEC", "SEC", "SEC", "#1", "#2", "#3", "#4"];
+            const selectedMTF = mtfWeightedPool[Math.floor(Math.random() * mtfWeightedPool.length)];
+            document.getElementById('mtFollow').innerText = selectedMTF;
+
+            // 2. Shell and Fuze (75% HEQ, 25% others)
+            let selectedSF;
+            const sfRand = Math.random();
+            if (sfRand < 0.75) {
+                selectedSF = "HEQ";
+            } else {
+                const others = ["PROX", "WP", "ILLUM"];
+                selectedSF = others[Math.floor(Math.random() * others.length)];
+            }
+            document.getElementById('shellFuze').innerText = selectedSF;
+
+            // 3. Mortar to Fire
+            if (selectedMTF === "SEC") {
+                const fireOptions = ["#1", "#2", "#3", "#4"];
+                document.getElementById('mtFire').innerText = fireOptions[Math.floor(Math.random() * fireOptions.length)];
+            } else {
+                document.getElementById('mtFire').innerText = "";
+            }
+
+            // 4. Method of Fire
+            const rdsCount = Math.floor(Math.random() * 8) + 1;
+            const mofOptions = ["HEQ", "PROX", "WP", "ILLUM"];
+            let mofShell = mofOptions[Math.floor(Math.random() * mofOptions.length)];
+            
+            let methodText = `1 RD I/ADJ, ${rdsCount} RDS`;
+            
+            // Logic: If Line 2 is WP or ILLUM, don't repeat in Line 4. 
+            // Also, for other options, if it matches Line 2, don't show the text.
+            if (selectedSF === "WP" || selectedSF === "ILLUM") {
+                // Do not add shell name
+            } else if (mofShell !== selectedSF) {
+                methodText += ` ${mofShell}`;
+            }
+            
+            methodText += ` I/FFE`;
+            document.getElementById('methodFire').innerText = methodText;
+
+            // 5. Deflection
+            document.getElementById('deflection').innerText = deflSequence[deflIndex];
+            deflIndex = (deflIndex + 1) % deflSequence.length;
+
+            // 6. Charge
+            document.getElementById('charge').innerText = Math.floor(Math.random() * 5);
+
+            // 7. Elevation
+            document.getElementById('elevation').innerText = elevSequence[elevIndex];
+            elevIndex = (elevIndex + 1) % elevSequence.length;
+
+            // 8. Time Setting
+            // Triggered if Line 2 is WP/ILLUM OR if Line 4 prompted a WP/ILLUM change
+            const timeTrigger = (selectedSF === "WP" || selectedSF === "ILLUM" || mofShell === "WP" || mofShell === "ILLUM");
+            
+            if (timeTrigger) {
+                const time = (Math.random() * (35.5 - 21.1) + 21.1).toFixed(1);
+                document.getElementById('timeSetting').innerText = time;
+            } else {
+                document.getElementById('timeSetting').innerText = "";
+            }
+        }
+    </script>
+</body>
+</html>
